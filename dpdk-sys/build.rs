@@ -40,6 +40,27 @@ fn strip_comments(comment: String) -> String {
         .join("\n")
 }
 
+/// Escape a C identifier that collides with a Rust keyword using a raw
+/// identifier prefix, so it is usable in both parameter and expression
+/// positions in generated Rust source.
+fn escape_rust_keyword(name: String) -> String {
+    // Keep sorted — lookup uses binary_search.
+    const KEYWORDS: &[&str] = &[
+        "abstract", "as", "async", "await", "become", "box", "break",
+        "const", "continue", "crate", "do", "dyn", "else", "enum",
+        "extern", "false", "final", "fn", "for", "gen", "if", "impl",
+        "in", "let", "loop", "macro", "match", "mod", "move", "mut",
+        "override", "priv", "pub", "ref", "return", "static", "struct",
+        "trait", "true", "try", "type", "typeof", "unsafe", "unsized",
+        "use", "virtual", "where", "while", "yield",
+    ];
+    if KEYWORDS.binary_search(&name.as_str()).is_ok() {
+        format!("r#{}", name)
+    } else {
+        name
+    }
+}
+
 /// Information needed to generate DPDK binding.
 ///
 /// Each information is filled at different build stages.
@@ -555,6 +576,7 @@ impl State {
                     let arg_name = arg
                         .get_display_name()
                         .unwrap_or_else(|| format!("_unnamed_arg{}", counter));
+                    let arg_name = escape_rust_keyword(arg_name);
                     let c_type_name = arg.get_type().unwrap().get_display_name();
                     let rust_type_name = some_or!(arg_type_whitelist.get(&c_type_name), {
                         // If the given C type is not supported as primitive Rust types. Skip
