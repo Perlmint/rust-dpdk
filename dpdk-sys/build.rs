@@ -205,7 +205,10 @@ impl State {
         // To find correct lib path of this platform.
 
         let dpdk: std::result::Result<pkg_config::Library, pkg_config::Error> =
-            pkg_config::Config::new().statik(true).probe("libdpdk");
+            pkg_config::Config::new()
+                .cargo_metadata(false)
+                .statik(true)
+                .probe("libdpdk");
         let dpdk = ok_or!(
             dpdk,
             panic!("DPDK is not installed on your system! (Cannot find libdpdk)")
@@ -1159,7 +1162,7 @@ impl State {
         rte_libs.sort();
         rte_libs.dedup();
         for rte_dep in rte_libs {
-            println!("cargo:rustc-link-lib={}", rte_dep);
+            println!("cargo:rustc-link-lib=static={}", rte_dep);
         }
         additional_libs.sort();
         additional_libs.dedup();
@@ -1168,6 +1171,9 @@ impl State {
         }
         println!("cargo:rustc-link-lib=bsd");
         println!("cargo:rustc-link-lib=numa");
+        println!("cargo:rustc-link-lib=zstd");
+        println!("cargo:rustc-link-lib=lzma");
+        println!("cargo:rustc-link-lib=archive");
     }
 }
 
